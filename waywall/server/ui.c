@@ -617,6 +617,9 @@ server_view_commit(struct server_view *view) {
 
         view->current.visible = view->pending.visible;
     }
+    if (view->pending.present & VIEW_STATE_BELOW) {
+        view->current.below = view->pending.below;
+    }
 
     if (size_changed) {
         view->impl->set_size(view->impl_data, view->current.width, view->current.height);
@@ -639,6 +642,10 @@ server_view_commit(struct server_view *view) {
     }
 
     if (view->subsurface) {
+        if (view->current.below) {
+            wl_subsurface_place_below(view->subsurface, view->current.below);
+        }
+
         if (view->current.centered) {
             layout_centered(view);
         } else {
@@ -680,6 +687,12 @@ void
 server_view_set_visible(struct server_view *view, bool visible) {
     view->pending.visible = visible;
     view->pending.present |= VIEW_STATE_VISIBLE;
+}
+
+void
+server_view_set_below(struct server_view *view, struct wl_surface *sibling) {
+    view->pending.below = sibling;
+    view->pending.present |= VIEW_STATE_BELOW;
 }
 
 struct server_view *

@@ -44,6 +44,7 @@ struct server_gl {
 
         struct wl_callback *frame_callback;
         uint32_t swaps_since_frame_cb;
+        bool mapped;
     } surface;
 
     struct {
@@ -77,6 +78,7 @@ GLuint server_gl_get_capture(struct server_gl *gl);
 void server_gl_get_capture_size(struct server_gl *gl, int32_t *width, int32_t *height);
 void server_gl_set_capture(struct server_gl *gl, struct server_surface *surface);
 void server_gl_swap_buffers(struct server_gl *gl);
+void server_gl_unmap(struct server_gl *gl);
 
 void server_gl_shader_destroy(struct server_gl_shader *shader);
 void server_gl_shader_use(struct server_gl_shader *shader);
