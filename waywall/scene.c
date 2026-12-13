@@ -297,9 +297,22 @@ text_render(struct scene_object *object) {
     }
 }
 
+static inline bool
+should_draw_frame(struct scene *scene) {
+    return util_debug_enabled || wl_list_length(&scene->objects.sorted) ||
+           wl_list_length(&scene->objects.unsorted_text) ||
+           wl_list_length(&scene->objects.unsorted_mirrors) ||
+           wl_list_length(&scene->objects.unsorted_images);
+}
+
 static void
 on_gl_frame(struct wl_listener *listener, void *data) {
     struct scene *scene = wl_container_of(listener, scene, on_gl_frame);
+
+    if (!should_draw_frame(scene)) {
+        server_gl_unmap(scene->gl);
+        return;
+    }
 
     server_gl_with(scene->gl, true) {
         draw_frame(scene);
@@ -478,14 +491,6 @@ draw_debug_text(struct scene *scene) {
     }
 }
 
-static inline bool
-should_draw_frame(struct scene *scene) {
-    return util_debug_enabled || wl_list_length(&scene->objects.sorted) ||
-           wl_list_length(&scene->objects.unsorted_text) ||
-           wl_list_length(&scene->objects.unsorted_mirrors) ||
-           wl_list_length(&scene->objects.unsorted_images);
-}
-
 static void
 draw_frame(struct scene *scene) {
     // The OpenGL context must be current.
@@ -497,11 +502,6 @@ draw_frame(struct scene *scene) {
     glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE);
 
     glViewport(0, 0, scene->ui->render_width, scene->ui->render_height);
-
-    if (!should_draw_frame(scene)) {
-        server_gl_unmap(scene->gl);
-        return;
-    }
 
     draw_stencil(scene);
     glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
