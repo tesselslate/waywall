@@ -70,12 +70,14 @@ struct server_view {
         uint32_t width, height;
         bool centered;
         bool visible;
+        struct wl_surface *below;
 
         enum {
             VIEW_STATE_POS = (1 << 0),
             VIEW_STATE_SIZE = (1 << 1),
             VIEW_STATE_CENTERED = (1 << 2),
             VIEW_STATE_VISIBLE = (1 << 3),
+            VIEW_STATE_BELOW = (1 << 4),
         } present;
     } current, pending;
 
@@ -119,6 +121,7 @@ void server_view_set_centered(struct server_view *view, bool centered);
 void server_view_set_pos(struct server_view *view, uint32_t x, uint32_t y);
 void server_view_set_size(struct server_view *view, uint32_t width, uint32_t height);
 void server_view_set_visible(struct server_view *view, bool visible);
+void server_view_set_below(struct server_view *view, struct wl_surface *sibling);
 
 struct server_view *server_view_create(struct server_ui *ui, struct server_surface *surface,
                                        const struct server_view_impl *impl, void *impl_data);

@@ -96,7 +96,7 @@
  */
 
 static constexpr uint64_t DRM_FORMAT_MOD_INVALID = 0xFFFFFFFFFFFFFFF;
-static constexpr int MAX_CACHED_DMABUF = 2;
+static constexpr int MAX_CACHED_DMABUF = 4;
 
 #define ww_log_egl(lvl, fmt, ...)                                                                  \
     util_log(lvl, "[%s:%d] " fmt ": %s", __FILE__, __LINE__, ##__VA_ARGS__, egl_strerror())
@@ -623,12 +623,6 @@ server_gl_create(struct server *server) {
         goto fail_egl_surface;
     }
 
-    server_gl_with(gl, true) {
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glClearColor(0, 0, 0, 0);
-        server_gl_swap_buffers(gl);
-    }
-
     gl->on_ui_resize.notify = on_ui_resize;
     wl_signal_add(&server->ui->events.resize, &gl->on_ui_resize);
 
@@ -797,6 +791,24 @@ server_gl_swap_buffers(struct server_gl *gl) {
 
     eglSwapInterval(gl->egl.display, 0);
     eglSwapBuffers(gl->egl.display, gl->surface.egl);
+    gl->surface.mapped = true;
+}
+
+void
+server_gl_unmap(struct server_gl *gl) {
+    if (!gl->surface.mapped) {
+        return;
+    }
+
+    if (gl->surface.frame_callback) {
+        wl_callback_destroy(gl->surface.frame_callback);
+        gl->surface.frame_callback = nullptr;
+        gl->surface.swaps_since_frame_cb = 0;
+    }
+
+    wl_surface_attach(gl->surface.remote, nullptr, 0, 0);
+    wl_surface_commit(gl->surface.remote);
+    gl->surface.mapped = false;
 }
 
 void

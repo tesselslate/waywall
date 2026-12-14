@@ -45,8 +45,6 @@ struct scene {
         struct wl_list unsorted_text;    // scene_object.link
     } objects;
 
-    int skipped_frames;
-
     struct wl_listener on_gl_frame;
 };
 
