@@ -13,6 +13,7 @@
 #include "server/surface.h"
 #include "server/ui.h"
 #include "server/wl_seat.h"
+#include "server/xwayland.h"
 #include "subproc.h"
 #include "timer.h"
 #include "util/alloc.h"
@@ -695,6 +696,12 @@ wrap_lua_press_key(struct wrap *wrap, uint32_t keycode) {
     };
 
     server_view_send_keys(wrap->view, STATIC_ARRLEN(keys), keys);
+}
+
+void
+wrap_lua_press_key_x(struct wrap *wrap, uint32_t keycode) {
+    xwl_notify_key(wrap->server->xwayland, keycode, true);
+    xwl_notify_key(wrap->server->xwayland, keycode, false);
 }
 
 int
