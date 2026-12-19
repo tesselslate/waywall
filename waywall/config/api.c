@@ -551,6 +551,39 @@ l_press_key(lua_State *L) {
 }
 
 static int
+l_press_key_x(lua_State *L) {
+    static constexpr int ARG_KEYNAME = 1;
+
+    // Prologue
+    struct config_vm *vm = config_vm_from(L);
+    struct wrap *wrap = config_vm_get_wrap(vm);
+    if (!wrap) {
+        return luaL_error(L, STARTUP_ERRMSG("press_key_x"));
+    }
+
+    const char *key = luaL_checkstring(L, ARG_KEYNAME);
+
+    lua_settop(L, ARG_KEYNAME);
+
+    // Body. Determine which keycode to send to the Ninjabrain Bot instance.
+    uint32_t keycode = KEY_UNKNOWN;
+    for (size_t i = 0; i < STATIC_ARRLEN(util_keycodes); i++) {
+        if (strcasecmp(util_keycodes[i].name, key) == 0) {
+            keycode = util_keycodes[i].value;
+            break;
+        }
+    }
+    if (keycode == KEY_UNKNOWN) {
+        return luaL_error(L, "unknown key %s", key);
+    }
+
+    wrap_lua_press_key_x(wrap, keycode);
+
+    // Epilogue
+    return 0;
+}
+
+static int
 l_get_key(lua_State *L) {
     static constexpr int ARG_KEYNAME = 1;
 
@@ -1284,6 +1317,7 @@ static const struct luaL_Reg lua_lib[] = {
     {"image", l_image},
     {"mirror", l_mirror},
     {"press_key", l_press_key},
+    {"press_key_x", l_press_key_x},
     {"get_key", l_get_key},
     {"profile", l_profile},
     {"set_keymap", l_set_keymap},
