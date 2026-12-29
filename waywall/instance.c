@@ -202,7 +202,6 @@ open_world_log_file(const char *dir) {
         strbuf_free(&latest_wl_path);
         return -1;
     }
-    strbuf_free(&latest_wl_path);
 
     char latest_world_log[32];
     ssize_t n = read(latest_wl_fd, latest_world_log, STATIC_STRLEN(latest_world_log));
@@ -429,7 +428,6 @@ instance_hermes_update(struct instance *instance) {
         free(buf);
         return false;
     }
-    buf[n] = '\0';
 
     yyjson_doc *next = yyjson_read(buf, size, 0);
     if (!next) {
@@ -509,7 +507,6 @@ instance_get_world_log_path(struct instance *instance) {
         strbuf_free(&latest_wl_path);
         return strbuf_new(); // FIXME: empty as default is meh
     }
-    strbuf_free(&latest_wl_path);
 
     char latest_world_log[32];
     ssize_t n = read(latest_wl_fd, latest_world_log, STATIC_STRLEN(latest_world_log));
@@ -556,7 +553,6 @@ instance_world_log_update(struct instance *instance) {
         free(buf);
         return;
     }
-    buf[n] = '\0';
 
     yyjson_doc *next = yyjson_read(buf, size, 0);
     if (!next) {
