@@ -40,6 +40,8 @@ local events = {}
 events.load = event_handler("load")
 events.resolution = event_handler("resolution")
 events.state = event_handler("state")
+events.hermes = event_handler("hermes")
+events.world_log = event_handler("world_log")
 
 local M = {}
 
@@ -81,6 +83,12 @@ M.exec = priv.exec
 --- Returns whether or not floating windows are currently visible.
 -- @return shown Whether floating windows are shown.
 M.floating_shown = priv.floating_shown
+
+--- Gets the state of the Minecraft instance provided by Hermes.
+-- Hermes must be present and enabled on the instance for an accurate
+-- result.
+-- @return state A table containing information about the instance state.
+M.hermes = priv.hermes
 
 --- Creates an image object which displays a PNG image from the filesystem.
 -- @param path The filepath to the image.
@@ -154,5 +162,11 @@ M.text = priv.text
 
 --- Toggle the Waywall window between fullscreen and not
 M.toggle_fullscreen = priv.toggle_fullscreen
+
+--- Gets the latest world log provided by Hermes.
+-- Hermes must be present and enabled on the instance for an accurate
+-- result.
+-- @return log A table containing information about the instance state.
+M.world_log = priv.world_log
 
 package.loaded["waywall"] = M

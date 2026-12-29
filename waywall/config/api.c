@@ -32,6 +32,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
+#include <yyjson.h>
 
 /*
  * Lua interop code can be a bit obtuse due to working with the stack. The code in this file follows
@@ -992,7 +993,7 @@ l_state(lua_State *L) {
     lua_settop(L, 0);
 
     // Body
-    if (!wrap->instance) {
+    if (!wrap->instance || (wrap->instance->state_fd == -1 && wrap->instance->hermes.fd == -1)) {
         return luaL_error(L, "no state output");
     }
 
@@ -1028,6 +1029,228 @@ l_state(lua_State *L) {
 
     // Epilogue. The state table was already pushed to the stack by the above code.
     ww_assert(lua_gettop(L) == IDX_STATE);
+
+    return 1;
+}
+
+static int
+l_hermes(lua_State *L) {
+    static constexpr int IDX_FUNC = 1;
+
+    // Prologue
+    struct config_vm *vm = config_vm_from(L);
+    struct wrap *wrap = config_vm_get_wrap(vm);
+    if (!wrap) {
+        return luaL_error(L, STARTUP_ERRMSG("hermes"));
+    }
+
+    lua_settop(L, 0);
+
+    // Body
+    if (!wrap->instance || wrap->instance->hermes.fd == -1) {
+        return luaL_error(L, "no hermes");
+    }
+
+    yyjson_doc *state = wrap->instance->hermes.state;
+
+    const yyjson_val *root = state ? yyjson_doc_get_root(state) : nullptr;
+    if (!yyjson_is_obj(root)) {
+        return luaL_error(L, "invalid hermes state '%s'");
+    }
+
+    lua_newtable(L);
+
+    const yyjson_val *screen = yyjson_obj_get(root, "screen");
+    if (yyjson_is_obj(screen)) {
+        lua_pushstring(L, "screen");
+        lua_newtable(L);
+        const int idx_screen = lua_gettop(L);
+
+        const yyjson_val *class = yyjson_obj_get(screen, "class");
+        if (yyjson_is_str(class)) {
+            lua_pushstring(L, "class");
+            lua_pushlstring(L, yyjson_get_str(class), yyjson_get_len(class));
+            lua_rawset(L, idx_screen);
+        }
+
+        const yyjson_val *wfvaio = yyjson_obj_get(screen, "wfvaio");
+        if (yyjson_is_str(wfvaio)) {
+            lua_pushstring(L, "wfvaio");
+            lua_pushlstring(L, yyjson_get_str(wfvaio), yyjson_get_len(wfvaio));
+            lua_rawset(L, idx_screen);
+        }
+
+        const yyjson_val *title = yyjson_obj_get(screen, "title");
+        if (yyjson_is_obj(title)) {
+            lua_pushstring(L, "title");
+            lua_newtable(L);
+            const int idx_title = lua_gettop(L);
+
+            const yyjson_val *text = yyjson_obj_get(title, "text");
+            if (yyjson_is_str(text)) {
+                lua_pushstring(L, "text");
+                lua_pushlstring(L, yyjson_get_str(text), yyjson_get_len(text));
+                lua_rawset(L, idx_title);
+            }
+
+            const yyjson_val *translate = yyjson_obj_get(title, "translate");
+            if (yyjson_is_str(translate)) {
+                lua_pushstring(L, "translate");
+                lua_pushlstring(L, yyjson_get_str(translate), yyjson_get_len(translate));
+                lua_rawset(L, idx_title);
+            }
+
+            lua_rawset(L, idx_screen);
+
+        } else if (yyjson_is_str(title)) {
+            lua_pushstring(L, "title");
+            lua_pushlstring(L, yyjson_get_str(title), yyjson_get_len(title));
+            lua_rawset(L, idx_screen);
+        }
+
+        const yyjson_val *is_pause = yyjson_obj_get(screen, "is_pause");
+        if (yyjson_is_bool(is_pause)) {
+            lua_pushstring(L, "is_pause");
+            lua_pushboolean(L, yyjson_get_bool(is_pause));
+            lua_rawset(L, idx_screen);
+        }
+
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *last_world_joined = yyjson_obj_get(root, "last_world_joined");
+    if (yyjson_is_obj(last_world_joined)) {
+        lua_pushstring(L, "last_world_joined");
+        lua_newtable(L);
+        const int idx_world = lua_gettop(L);
+
+        const yyjson_val *relative = yyjson_obj_get(last_world_joined, "relative");
+        if (yyjson_is_bool(relative)) {
+            lua_pushstring(L, "relative");
+            lua_pushboolean(L, yyjson_get_bool(relative));
+            lua_rawset(L, idx_world);
+        }
+
+        const yyjson_val *path = yyjson_obj_get(last_world_joined, "path");
+        if (yyjson_is_str(path)) {
+            lua_pushstring(L, "path");
+            lua_pushlstring(L, yyjson_get_str(path), yyjson_get_len(path));
+            lua_rawset(L, idx_world);
+        }
+
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *open_to_lan = yyjson_obj_get(root, "open_to_lan");
+    if (yyjson_is_bool(open_to_lan)) {
+        lua_pushstring(L, "open_to_lan");
+        lua_pushboolean(L, yyjson_get_bool(open_to_lan));
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *world = yyjson_obj_get(root, "world");
+    if (yyjson_is_obj(world)) {
+        lua_pushstring(L, "world");
+        lua_newtable(L);
+        const int idx_world = lua_gettop(L);
+
+        const yyjson_val *relative = yyjson_obj_get(world, "relative");
+        if (yyjson_is_bool(relative)) {
+            lua_pushstring(L, "relative");
+            lua_pushboolean(L, yyjson_get_bool(relative));
+            lua_rawset(L, idx_world);
+        }
+
+        const yyjson_val *path = yyjson_obj_get(world, "path");
+        if (yyjson_is_str(path)) {
+            lua_pushstring(L, "path");
+            lua_pushlstring(L, yyjson_get_str(path), yyjson_get_len(path));
+            lua_rawset(L, idx_world);
+        }
+
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    // Epilogue.
+    ww_assert(lua_gettop(L) == IDX_FUNC);
+
+    return 1;
+}
+
+static int
+l_world_log(lua_State *L) {
+    static constexpr int IDX_FUNC = 1;
+
+    // Prologue
+    struct config_vm *vm = config_vm_from(L);
+    struct wrap *wrap = config_vm_get_wrap(vm);
+    if (!wrap) {
+        return luaL_error(L, STARTUP_ERRMSG("hermes"));
+    }
+
+    lua_settop(L, 0);
+
+    // Body
+    if (!wrap->instance || wrap->instance->hermes.fd == -1) {
+        return luaL_error(L, "no hermes");
+    }
+
+    yyjson_doc *state = wrap->instance->hermes.world_log;
+
+    const yyjson_val *root = state ? yyjson_doc_get_root(state) : nullptr;
+    if (!yyjson_is_obj(root)) {
+        return luaL_error(L, "invalid hermes world log");
+    }
+
+    lua_newtable(L);
+
+    const yyjson_val *world = yyjson_obj_get(root, "world");
+    if (yyjson_is_obj(world)) {
+        lua_pushstring(L, "world");
+        lua_newtable(L);
+        const int idx_world = lua_gettop(L);
+
+        const yyjson_val *relative = yyjson_obj_get(world, "relative");
+        if (yyjson_is_bool(relative)) {
+            lua_pushstring(L, "relative");
+            lua_pushboolean(L, yyjson_get_bool(relative));
+            lua_rawset(L, idx_world);
+        }
+
+        const yyjson_val *path = yyjson_obj_get(world, "path");
+        if (yyjson_is_str(path)) {
+            lua_pushstring(L, "path");
+            lua_pushlstring(L, yyjson_get_str(path), yyjson_get_len(path));
+            lua_rawset(L, idx_world);
+        }
+
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *type = yyjson_obj_get(root, "type");
+    if (yyjson_is_str(type)) {
+        lua_pushstring(L, "type");
+        lua_pushlstring(L, yyjson_get_str(type), yyjson_get_len(type));
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *time = yyjson_obj_get(root, "time");
+    if (yyjson_is_uint(time)) {
+        lua_pushstring(L, "time");
+        lua_pushinteger(L, yyjson_get_uint(time));
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    const yyjson_val *atum_running = yyjson_obj_get(root, "atum_running");
+    if (yyjson_is_bool(atum_running)) {
+        lua_pushstring(L, "atum_running");
+        lua_pushboolean(L, yyjson_get_bool(atum_running));
+        lua_rawset(L, IDX_FUNC);
+    }
+
+    // Epilogue.
+    ww_assert(lua_gettop(L) == IDX_FUNC);
+
     return 1;
 }
 
@@ -1294,6 +1517,8 @@ static const struct luaL_Reg lua_lib[] = {
     {"show_floating", l_show_floating},
     {"sleep", l_sleep},
     {"state", l_state},
+    {"hermes", l_hermes},
+    {"world_log", l_world_log},
     {"text", l_text},
     {"toggle_fullscreen", l_toggle_fullscreen},
 
