@@ -116,6 +116,18 @@ on_global_bind(struct wl_client *client, void *data, uint32_t version, uint32_t 
     wl_resource_set_implementation(resource, &fifo_manager_impl, data, nullptr);
 }
 
+static void
+on_display_destroy(struct wl_listener *listener, void *data) {
+    struct server_fifo_manager *fifo_manager =
+        wl_container_of(listener, fifo_manager, on_display_destroy);
+
+    wl_global_destroy(fifo_manager->global);
+
+    wl_list_remove(&fifo_manager->on_display_destroy.link);
+
+    free(fifo_manager);
+}
+
 struct server_fifo_manager *
 server_fifo_manager_create(struct server *server) {
     struct server_fifo_manager *fifo_manager = zalloc(1, sizeof(*fifo_manager));
@@ -126,6 +138,9 @@ server_fifo_manager_create(struct server *server) {
     check_alloc(fifo_manager->global);
 
     fifo_manager->remote = server->backend->fifo_manager;
+
+    fifo_manager->on_display_destroy.notify = on_display_destroy;
+    wl_display_add_destroy_listener(server->display, &fifo_manager->on_display_destroy);
 
     return fifo_manager;
 }

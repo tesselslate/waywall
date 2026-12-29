@@ -8,6 +8,8 @@ struct server_fifo_manager {
     struct wl_global *global;
     struct server *server;
     struct wp_fifo_manager_v1 *remote;
+
+    struct wl_listener on_display_destroy;
 };
 
 struct server_fifo {
