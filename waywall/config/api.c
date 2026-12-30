@@ -993,7 +993,7 @@ l_state(lua_State *L) {
     lua_settop(L, 0);
 
     // Body
-    if (!wrap->instance || (wrap->instance->state_fd == -1 && wrap->instance->hermes.fd == -1)) {
+    if (!wrap->instance) {
         return luaL_error(L, "no state output");
     }
 
