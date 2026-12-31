@@ -85,12 +85,11 @@ fifo_manager_get_fifo(struct wl_client *client, struct wl_resource *resource, ui
     struct server_fifo *fifo = zalloc(1, sizeof(*fifo));
     check_alloc(fifo);
 
-    struct wl_resource *fifo_resource =
+    fifo->resource =
         wl_resource_create(client, &wp_fifo_v1_interface, wl_resource_get_version(resource), id);
-    check_alloc(fifo_resource);
-    wl_resource_set_implementation(fifo_resource, &fifo_impl, fifo, fifo_resource_destroy);
+    check_alloc(fifo->resource);
+    wl_resource_set_implementation(fifo->resource, &fifo_impl, fifo, fifo_resource_destroy);
 
-    fifo->resource = fifo_resource;
     fifo->surface = surface;
     surface->fifo = fifo;
 
