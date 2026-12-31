@@ -454,7 +454,7 @@ instance_hermes_update(struct instance *instance) {
 // https://github.com/thenml/waywall-config/blob/456b868a11f6c43653590a5e91ed946467c052c7/scripts/hermes-compat.sh
 void
 instance_state_update_from_hermes(struct instance *instance) {
-    if (instance->hermes.state) {
+    if (!instance->hermes.state) {
         ww_log(LOG_ERROR, "instance does not have hermes");
         return;
     }
