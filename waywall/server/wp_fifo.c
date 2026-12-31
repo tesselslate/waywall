@@ -36,7 +36,7 @@ fifo_set_barrier(struct wl_client *client, struct wl_resource *resource) {
 
     if (!fifo->surface) {
         wl_resource_post_error(resource, WP_FIFO_V1_ERROR_SURFACE_DESTROYED,
-                               "surface was destroyed");
+                               "the associated surface with wp_fifo_v1 no longer exists");
         return;
     }
 
@@ -48,7 +48,8 @@ fifo_wait_barrier(struct wl_client *client, struct wl_resource *resource) {
     struct server_fifo *fifo = wl_resource_get_user_data(resource);
 
     if (!fifo->surface) {
-        wl_resource_post_error(resource, WP_FIFO_V1_ERROR_SURFACE_DESTROYED, "surface destroyed");
+        wl_resource_post_error(resource, WP_FIFO_V1_ERROR_SURFACE_DESTROYED,
+                               "the associated surface with wp_fifo_v1 no longer exists");
         return;
     }
 
@@ -78,7 +79,8 @@ fifo_manager_get_fifo(struct wl_client *client, struct wl_resource *resource, ui
     struct server_surface *surface = server_surface_from_resource(surface_resource);
 
     if (surface->fifo) {
-        wl_resource_post_error(resource, WP_FIFO_MANAGER_V1_ERROR_ALREADY_EXISTS, "already exists");
+        wl_resource_post_error(resource, WP_FIFO_MANAGER_V1_ERROR_ALREADY_EXISTS,
+                               "wp_fifo_manager_v1 already exists for given surface");
         return;
     }
 
