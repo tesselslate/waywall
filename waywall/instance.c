@@ -542,7 +542,7 @@ void
 instance_world_log_update(struct instance *instance) {
     struct stat st;
     if (fstat(instance->hermes.world_log_fd, &st) == -1) {
-        ww_log_errno(LOG_ERROR, "failed to stat hermes/state.json in '%s'", instance->dir);
+        ww_log_errno(LOG_ERROR, "failed to stat hermes world log in '%s'", instance->dir);
         return;
     }
 
