@@ -18,9 +18,6 @@ struct server_fifo {
     struct wp_fifo_v1 *remote;
 
     struct wl_listener on_surface_destroy;
-
-    bool pending_set_barrier;
-    bool pending_wait_barrier;
 };
 
 struct server_fifo_manager *server_fifo_manager_create(struct server *server);
