@@ -170,7 +170,8 @@ on_registry_global(void *data, struct wl_registry *wl, uint32_t name, const char
             return;
         }
 
-        backend->fifo_manager = wl_registry_bind(wl, name, &wp_fifo_manager_v1_interface, 1);
+        backend->fifo_manager =
+            wl_registry_bind(wl, name, &wp_fifo_manager_v1_interface, USE_FIFO_MANAGER_VERSION);
         check_alloc(backend->fifo_manager);
     } else if (strcmp(iface, zwp_linux_dmabuf_v1_interface.name) == 0) {
         if (version < USE_LINUX_DMABUF_VERSION) {
