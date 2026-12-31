@@ -412,7 +412,7 @@ instance_hermes_update(struct instance *instance) {
     }
 
     size_t size = (size_t)st.st_size;
-    char *buf = zalloc(1, size);
+    char *buf = zalloc(1, size + 1);
     check_alloc(buf);
 
     if (lseek(instance->hermes.fd, 0, SEEK_SET) == -1) {
@@ -422,12 +422,16 @@ instance_hermes_update(struct instance *instance) {
 
     ssize_t n = read(instance->hermes.fd, buf, size);
     if (n == 0) {
+        free(buf);
         return false;
     } else if (n == -1) {
         ww_log_errno(LOG_ERROR, "failed to read hermes/state.json in '%s'", instance->dir);
         free(buf);
         return false;
     }
+
+    // for ww_log
+    buf[n] = '\0';
 
     yyjson_doc *next = yyjson_read(buf, size, 0);
     if (!next) {
@@ -547,6 +551,7 @@ instance_world_log_update(struct instance *instance) {
 
     ssize_t n = read(instance->hermes.world_log_fd, buf, size);
     if (n == 0) {
+        free(buf);
         return;
     } else if (n == -1) {
         ww_log_errno(LOG_ERROR, "failed to read hermes world log in '%s'", instance->dir);
