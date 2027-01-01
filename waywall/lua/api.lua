@@ -97,6 +97,8 @@ M.mirror = priv.mirror
 -- @param key The name of the key to press.
 M.press_key = priv.press_key
 
+M.press_key_x = priv.press_key_x
+
 --- Returns the current state of a key on the keyboard.
 -- @param key The name of the key to press.
 -- @return pressed (boolean) Whether the key is currently pressed.
