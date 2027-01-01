@@ -4,6 +4,7 @@
 #include "util/alloc.h"
 #include "util/log.h"
 #include "util/prelude.h"
+#include "util/time.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <wayland-client.h>
@@ -43,13 +44,6 @@ on_surface_frame_done(void *data, struct wl_callback *wl, uint32_t callback_data
 static const struct wl_callback_listener surface_frame_listener = {
     .done = on_surface_frame_done,
 };
-
-static uint32_t
-current_time() {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint32_t)((uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000);
-}
 
 static void
 surface_state_clear(struct server_surface_state *state) {
@@ -224,7 +218,7 @@ surface_frame(struct wl_client *client, struct wl_resource *resource, uint32_t i
     // HACK: NVIDIA bug workaround. Check git blame for details.
     if (surface->swaps_since_frame_cb > 64) {
         struct wl_resource *resource = wl_resource_create(client, &wl_callback_interface, 1, id);
-        wl_callback_send_done(resource, current_time());
+        wl_callback_send_done(resource, util_current_msec());
         wl_resource_destroy(resource);
         return;
     }

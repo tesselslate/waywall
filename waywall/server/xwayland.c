@@ -6,6 +6,7 @@
 #include "util/alloc.h"
 #include "util/log.h"
 #include "util/prelude.h"
+#include "util/time.h"
 #include <time.h>
 #include <xcb/xproto.h>
 #include <xcb/xtest.h>
@@ -82,10 +83,7 @@ key_timestamp() {
 
     static uint32_t last_timestamp = 0;
 
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    uint64_t ms = now.tv_sec * 1000 + now.tv_nsec / 1000000;
-
+    uint64_t ms = util_current_msec();
     if (ms <= last_timestamp) {
         ms = ++last_timestamp;
     }

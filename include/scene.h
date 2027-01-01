@@ -47,7 +47,7 @@ struct scene {
 
     int skipped_frames;
 
-    long frame_time_base;
+    uint64_t frame_time_base;
 
     struct wl_listener on_gl_frame;
 };

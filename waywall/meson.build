@@ -36,6 +36,7 @@ waywall_src = files(
   'util/str.c',
   'util/syscall.c',
   'util/sysinfo.c',
+  'util/time.c',
   'util/zip.c',
   'env_reexec.c',
   'inotify.c',

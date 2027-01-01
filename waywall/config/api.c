@@ -18,6 +18,7 @@
 #include "util/log.h"
 #include "util/prelude.h"
 #include "util/str.h"
+#include "util/time.h"
 #include "wrap.h"
 #include <fcntl.h>
 #include <luajit-2.1/lauxlib.h>
@@ -356,13 +357,8 @@ l_active_res(lua_State *L) {
 
 static int
 l_current_time(lua_State *L) {
-    // Body
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    uint32_t time = (uint32_t)((uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000);
-
     // Epilogue
-    lua_pushinteger(L, time);
+    lua_pushinteger(L, util_current_msec());
     return 1;
 }
 

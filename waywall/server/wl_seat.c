@@ -11,6 +11,7 @@
 #include "util/prelude.h"
 #include "util/str.h"
 #include "util/syscall.h"
+#include "util/time.h"
 #include <inttypes.h>
 #include <linux/input-event-codes.h>
 #include <linux/memfd.h>
@@ -74,13 +75,6 @@ static const struct server_surface_role cursor_role = {
     .commit = cursor_role_commit,
     .destroy = cursor_role_destroy,
 };
-
-static uint32_t
-current_time() {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint32_t)((uint64_t)now.tv_sec * 1000 + (uint64_t)now.tv_nsec / 1000000);
-}
 
 static inline uint32_t
 next_serial(struct wl_resource *resource) {
@@ -311,7 +305,7 @@ send_keyboard_key(struct server_seat *seat, uint32_t key, enum wl_keyboard_key_s
             continue;
         }
 
-        wl_keyboard_send_key(resource, next_serial(resource), current_time(), key, state);
+        wl_keyboard_send_key(resource, next_serial(resource), util_current_msec(), key, state);
     }
 }
 
@@ -382,7 +376,7 @@ send_pointer_button(struct server_seat *seat, uint32_t button, bool state) {
             continue;
         }
 
-        wl_pointer_send_button(resource, next_serial(resource), current_time(), button, state);
+        wl_pointer_send_button(resource, next_serial(resource), util_current_msec(), button, state);
     }
 }
 
@@ -709,7 +703,7 @@ on_pointer_axis(void *data, struct wl_pointer *wl, uint32_t time, uint32_t axis,
             continue;
         }
 
-        wl_pointer_send_axis(resource, current_time(), axis, value);
+        wl_pointer_send_axis(resource, util_current_msec(), axis, value);
     }
 }
 
@@ -771,7 +765,7 @@ on_pointer_axis_stop(void *data, struct wl_pointer *wl, uint32_t time, uint32_t 
         }
 
         if (wl_resource_get_version(resource) >= WL_POINTER_AXIS_STOP_SINCE_VERSION) {
-            wl_pointer_send_axis_stop(resource, current_time(), axis);
+            wl_pointer_send_axis_stop(resource, util_current_msec(), axis);
         }
     }
 }
@@ -871,7 +865,7 @@ on_pointer_motion(void *data, struct wl_pointer *wl, uint32_t time, wl_fixed_t s
             continue;
         }
 
-        wl_pointer_send_motion(resource, current_time(), wl_fixed_from_double(x),
+        wl_pointer_send_motion(resource, util_current_msec(), wl_fixed_from_double(x),
                                wl_fixed_from_double(y));
     }
 }
@@ -1137,7 +1131,7 @@ void
 server_seat_send_click(struct server_seat *seat, struct server_view *view) {
     ww_assert(seat->input_focus != view);
 
-    uint32_t time = current_time();
+    uint32_t time = util_current_msec();
 
     struct wl_client *client = wl_resource_get_client(view->surface->resource);
     struct wl_resource *resource;
@@ -1164,7 +1158,7 @@ server_seat_send_keys(struct server_seat *seat, struct server_view *view, size_t
     struct wl_array wl_keys;
     wl_array_init(&wl_keys);
 
-    uint32_t time = current_time();
+    uint32_t time = util_current_msec();
 
     wl_resource_for_each(resource, &seat->keyboards) {
         if (wl_resource_get_client(resource) != client) {
