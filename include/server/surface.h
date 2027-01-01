@@ -9,6 +9,8 @@ struct server_surface {
     struct server_compositor *parent;
     struct wl_surface *remote;
 
+    struct server_fifo *fifo;
+
     struct server_surface_state {
         struct server_buffer *buffer;
         struct wl_array damage, buffer_damage; // data: struct server_surface_damage

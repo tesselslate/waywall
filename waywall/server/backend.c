@@ -1,6 +1,7 @@
 #include "server/backend.h"
 #include "alpha-modifier-v1-client-protocol.h"
 #include "cursor-shape-v1-client-protocol.h"
+#include "fifo-v1-client-protocol.h"
 #include "linux-dmabuf-v1-client-protocol.h"
 #include "linux-drm-syncobj-v1-client-protocol.h"
 #include "pointer-constraints-unstable-v1-client-protocol.h"
@@ -33,6 +34,7 @@ static constexpr int USE_ALPHA_MODIFIER_VERSION = 1;
 static constexpr int USE_COMPOSITOR_VERSION = 5;
 static constexpr int USE_CURSOR_SHAPE_VERSION = 1;
 static constexpr int USE_DATA_DEVICE_MANAGER_VERSION = 2;
+static constexpr int USE_FIFO_MANAGER_VERSION = 1;
 static constexpr int USE_LINUX_DMABUF_VERSION = 4;
 static constexpr int USE_LINUX_DRM_SYNCOBJ_VERSION = 1;
 static constexpr int USE_POINTER_CONSTRAINTS_VERSION = 1;
@@ -161,6 +163,16 @@ on_registry_global(void *data, struct wl_registry *wl, uint32_t name, const char
         backend->data_device_manager = wl_registry_bind(wl, name, &wl_data_device_manager_interface,
                                                         USE_DATA_DEVICE_MANAGER_VERSION);
         check_alloc(backend->data_device_manager);
+    } else if (strcmp(iface, wp_fifo_manager_v1_interface.name) == 0) {
+        if (version < USE_FIFO_MANAGER_VERSION) {
+            ww_log(LOG_WARN, "host compositor provides outdated wp_fifo_manager (%d < %d)", version,
+                   USE_FIFO_MANAGER_VERSION);
+            return;
+        }
+
+        backend->fifo_manager =
+            wl_registry_bind(wl, name, &wp_fifo_manager_v1_interface, USE_FIFO_MANAGER_VERSION);
+        check_alloc(backend->fifo_manager);
     } else if (strcmp(iface, zwp_linux_dmabuf_v1_interface.name) == 0) {
         if (version < USE_LINUX_DMABUF_VERSION) {
             ww_log(LOG_ERROR, "host compositor provides outdated zwp_linux_dmabuf (%d < %d)",
@@ -383,6 +395,9 @@ server_backend_create() {
     if (!backend->tearing_control) {
         ww_log(LOG_INFO, "host compositor does not provide wp_tearing_control_manager");
     }
+    if (!backend->fifo_manager) {
+        ww_log(LOG_INFO, "host compositor does not provide wp_fifo_manager");
+    }
     if (!backend->xdg_decoration_manager) {
         ww_log(LOG_WARN, "host compositor does not provide zxdg_decoration_manager");
     }
@@ -446,6 +461,9 @@ server_backend_destroy(struct server_backend *backend) {
     }
     if (backend->tearing_control) {
         wp_tearing_control_manager_v1_destroy(backend->tearing_control);
+    }
+    if (backend->fifo_manager) {
+        wp_fifo_manager_v1_destroy(backend->fifo_manager);
     }
     if (backend->xdg_decoration_manager) {
         zxdg_decoration_manager_v1_destroy(backend->xdg_decoration_manager);

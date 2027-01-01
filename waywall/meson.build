@@ -23,6 +23,7 @@ waywall_src = files(
   'server/wp_linux_drm_syncobj.c',
   'server/wp_relative_pointer.c',
   'server/xdg_decoration.c',
+  'server/wp_fifo.c',
   'server/xdg_shell.c',
   'server/xserver.c',
   'server/xwayland.c',

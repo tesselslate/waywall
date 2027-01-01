@@ -8,6 +8,7 @@
 #include "server/wl_output.h"
 #include "server/wl_seat.h"
 #include "server/wl_shm.h"
+#include "server/wp_fifo.h"
 #include "server/wp_linux_dmabuf.h"
 #include "server/wp_linux_drm_syncobj.h"
 #include "server/wp_pointer_constraints.h"
@@ -233,6 +234,13 @@ server_create(struct config *cfg) {
     if (server->backend->linux_drm_syncobj_manager) {
         server->drm_syncobj = server_drm_syncobj_manager_create(server);
         if (!server->drm_syncobj) {
+            goto fail_globals;
+        }
+    }
+
+    if (server->backend->fifo_manager) {
+        server->fifo_manager = server_fifo_manager_create(server);
+        if (!server->fifo_manager) {
             goto fail_globals;
         }
     }
