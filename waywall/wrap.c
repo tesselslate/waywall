@@ -271,6 +271,32 @@ process_state_update(int wd, uint32_t mask, const char *name, void *data) {
 }
 
 static void
+process_hermes_update(int wd, uint32_t mask, const char *name, void *data) {
+    struct wrap *wrap = data;
+
+    // NOTE: first event is always empty
+    //                      like my head
+    if (instance_hermes_update(wrap->instance)) {
+        config_vm_signal_event(wrap->cfg->vm, "hermes");
+
+        // TODO: make optional?
+        // compatibility thing
+        if (wrap->instance->state_fd == -1) {
+            instance_state_update_from_hermes(wrap->instance);
+            config_vm_signal_event(wrap->cfg->vm, "state");
+        }
+    }
+}
+
+static void
+process_world_log_update(int wd, uint32_t mask, const char *name, void *data) {
+    struct wrap *wrap = data;
+
+    instance_world_log_update(wrap->instance);
+    config_vm_signal_event(wrap->cfg->vm, "world_log");
+}
+
+static void
 on_anchored_resize(struct wl_listener *listener, void *data) {
     struct wrap_floating *wrap_floating =
         wl_container_of(listener, wrap_floating, on_anchored_resize);
@@ -372,17 +398,43 @@ on_view_create(struct wl_listener *listener, void *data) {
 
     wrap->instance = instance_create(view, wrap->inotify);
     if (wrap->instance) {
-        strbuf path = instance_get_state_path(wrap->instance);
+        if (wrap->instance->state_fd != -1) {
+            strbuf path = instance_get_state_path(wrap->instance);
 
-        wrap->instance->state_wd =
-            inotify_subscribe(wrap->inotify, path.data, IN_MODIFY, process_state_update, wrap);
-        if (wrap->instance->state_wd == -1) {
-            ww_log(LOG_ERROR, "failed to watch instance state");
-            instance_destroy(wrap->instance);
-            wrap->instance = nullptr;
+            wrap->instance->state_wd =
+                inotify_subscribe(wrap->inotify, path.data, IN_MODIFY, process_state_update, wrap);
+            if (wrap->instance->state_wd == -1) {
+                ww_log(LOG_ERROR, "failed to watch instance state");
+                instance_destroy(wrap->instance);
+                wrap->instance = nullptr;
+            }
+
+            strbuf_free(&path);
         }
 
-        strbuf_free(&path);
+        if (wrap->instance->hermes.fd != -1) {
+            strbuf hermes_path = instance_get_hermes_path(wrap->instance);
+            wrap->instance->hermes.wd = inotify_subscribe(wrap->inotify, hermes_path.data,
+                                                          IN_MODIFY, process_hermes_update, wrap);
+            if (wrap->instance->hermes.wd == -1) {
+                ww_log(LOG_ERROR, "failed to watch instance state (hermes)");
+                instance_destroy(wrap->instance);
+                wrap->instance = nullptr;
+            }
+
+            strbuf_free(&hermes_path);
+
+            strbuf world_log_path = instance_get_world_log_path(wrap->instance);
+            wrap->instance->hermes.world_log_wd = inotify_subscribe(
+                wrap->inotify, world_log_path.data, IN_MODIFY, process_world_log_update, wrap);
+            if (wrap->instance->hermes.world_log_wd == -1) {
+                ww_log(LOG_ERROR, "failed to watch instance world log");
+                instance_destroy(wrap->instance);
+                wrap->instance = nullptr;
+            }
+
+            strbuf_free(&world_log_path);
+        }
     }
 
     // HACK: This is not ideal. We know that the xdg_toplevel view is created as a result of the
@@ -426,7 +478,15 @@ on_view_destroy(struct wl_listener *listener, void *data) {
     }
 
     if (wrap->instance) {
-        inotify_unsubscribe(wrap->inotify, wrap->instance->state_wd);
+        if (wrap->instance->state_wd != -1) {
+            inotify_unsubscribe(wrap->inotify, wrap->instance->state_wd);
+        }
+        if (wrap->instance->hermes.wd != -1) {
+            inotify_unsubscribe(wrap->inotify, wrap->instance->hermes.wd);
+        }
+        if (wrap->instance->hermes.world_log_wd != -1) {
+            inotify_unsubscribe(wrap->inotify, wrap->instance->hermes.world_log_wd);
+        }
         instance_destroy(wrap->instance);
         wrap->instance = nullptr;
     }
